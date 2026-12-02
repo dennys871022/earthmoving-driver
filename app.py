@@ -303,27 +303,13 @@ if search_term:
 
         plate = str(target_data['車頭車號']).replace("-", "")
 
-        st.markdown("### 🔎 查詢結果確認")
+        # 只讀模式：不寫入 dispatch_logs，查到車籍就直接顯示複製按鈕（每個區塊都有欄位名稱與內容，不另外重複列出）。
+        # 派車紀錄改由電腦上的自動腳本每 30 分鐘依「官方電子聯單 CSV」同步。
+        st.markdown("### 🔎 查詢結果　📋 點右側紅色按鈕即可複製")
+        items = []
         for field in display_fields:
-            val = str(target_data.get(field, '無資料'))
+            val = str(target_data.get(field, "無資料"))
             if field in ["車頭車號", "車斗車號"]:
                 val = val.replace("-", "")
-            st.markdown(f"**{field}：** {val}")
-        st.divider()
-
-        # 只讀模式：這裡不再寫入 dispatch_logs。派車紀錄改由電腦上的自動腳本
-        # 每 30 分鐘依「官方電子聯單 CSV」同步，才不會有多按、少按造成的車數誤差。
-        if st.button("✅ 資訊無誤，開始複製", use_container_width=True):
-            st.session_state['confirmed_plate'] = plate
-
-        if st.session_state.get('confirmed_plate') == plate:
-            st.markdown("#### 📋 點擊下方各區塊右側的紅色按鈕即可複製：")
-            items = []
-            for field in display_fields:
-                val = str(target_data.get(field, "無資料"))
-                if field in ["車頭車號", "車斗車號"]:
-                    val = val.replace("-", "")
-                items.append((field, val))
-            custom_copy_blocks(items)
-        else:
-            st.info("⚠️ 請先確認上方車籍資料正確，再點「✅ 資訊無誤，開始複製」。")
+            items.append((field, val))
+        custom_copy_blocks(items)
