@@ -311,44 +311,10 @@ if search_term:
             st.markdown(f"**{field}：** {val}")
         st.divider()
 
-        if st.button("✅ 資訊無誤，確認車輛並記錄車次", use_container_width=True):
-            tw_now = datetime.utcnow() + timedelta(hours=8)
-            current_date_str = tw_now.strftime("%Y-%m-%d")
-            current_time_str = tw_now.strftime("%H:%M:%S")
-            note = ""
-            
-            if st.session_state['last_submit_time'] is not None:
-                diff = (tw_now - st.session_state['last_submit_time']).total_seconds()
-                if diff < 60:
-                    note = "1分鐘內連續點擊"
-
-            last_time = max([t for t in (recent_submissions().get(plate), last_logged_times().get(plate)) if t is not None and pd.notnull(t)], default=None)
-            if last_time is not None and (tw_now - pd.Timestamp(last_time).to_pydatetime()).total_seconds() < 3600:
-                note = (note + " | 1小時內相同車號") if note else "1小時內相同車號"
-
-            new_log_data = {
-                "日期": current_date_str,
-                "時間": current_time_str,
-                "車頭車號": plate,
-                "出土分區": "未指定",
-                "載運方量(m³)": 12.0,
-                "備註": note
-            }
-            
-            flush_pending_logs()      # 先補寫之前沒寫進去的車次
-            ok = safe_append_row("dispatch_logs", new_log_data, quiet=True)
-            if not ok:
-                pending_logs().append(new_log_data)
-            # 不管雲端有沒有寫成功都解鎖複製，現場不能因為網路卡住就停工
-            recent_submissions()[plate] = tw_now
+        # 只讀模式：這裡不再寫入 dispatch_logs。派車紀錄改由電腦上的自動腳本
+        # 每 30 分鐘依「官方電子聯單 CSV」同步，才不會有多按、少按造成的車數誤差。
+        if st.button("✅ 資訊無誤，開始複製", use_container_width=True):
             st.session_state['confirmed_plate'] = plate
-            st.session_state['last_submit_time'] = tw_now
-            if ok:
-                st.success("車次紀錄已安全送出，個別複製功能已解鎖！")
-            else:
-                st.warning(f"⚠️ 雲端暫時寫不進去，這車（{plate} {current_time_str}）已先暫存，下一台車送出時會自動補寫。"
-                           "複製功能已解鎖，可以照常作業。若一直出現這個訊息請通知管理員。"
-                           f"\n\n錯誤原因：{st.session_state.get('last_write_err', '')}")
 
         if st.session_state.get('confirmed_plate') == plate:
             st.markdown("#### 📋 點擊下方各區塊右側的紅色按鈕即可複製：")
@@ -360,4 +326,4 @@ if search_term:
                 items.append((field, val))
             custom_copy_blocks(items)
         else:
-            st.info("⚠️ 請先點擊上方「✅ 資訊無誤，確認車輛並記錄車次」按鈕，解鎖複製功能。")
+            st.info("⚠️ 請先確認上方車籍資料正確，再點「✅ 資訊無誤，開始複製」。")
